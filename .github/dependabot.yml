@@ -1,0 +1,39 @@
+# Version updates: once a week, one pull request per ecosystem. A Dependabot pull request needs no issue.
+# Reporting a vulnerable package is not this file's job: Dependabot alerts and security updates are switched on
+# in the repository's settings. A group below covers version updates only, so a security update arrives as its
+# own pull request.
+version: 2
+
+updates:
+  # Directory.Packages.props, and each project's packages.lock.json with it.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    # Unset, Dependabot makes a `dependencies` label and one per ecosystem; the repo keeps its own four.
+    labels:
+      - hygiene
+    groups:
+      nuget:
+        patterns:
+          - "*"
+
+  # The commit pins in .github/workflows/.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - hygiene
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # The SDK pin in global.json. One dependency, so no group.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - hygiene

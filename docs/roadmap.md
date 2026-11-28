@@ -90,6 +90,31 @@ The wall, read on 2026-11-28 with the ruleset applied, as the owner:
   `current_user_can_bypass: never`, and the refused push above was the owner's. A merge with
   `gh pr merge --admin` was not tried.
 
+Status, 2026-11-28, from #3 (the backlog's shape). Read from GitHub's documentation and Dependabot's tracker;
+nothing here has run yet, because Dependabot and the templates act only from `main`:
+
+- Two issue templates, `work.md` and `defect.md`. The work template sets no label, since it serves both
+  `feature` and `hygiene`; the defect template sets `defect` on the web page, and `gh` ignores it.
+- The templates' guidance is in HTML comments, deleted before filing. The pull request template's matter most:
+  its description becomes the commit's body on `main`.
+- Dependabot's pull requests carry `hygiene`, named in `dependabot.yml`. With no `labels` key Dependabot
+  creates a `dependencies` label and one per ecosystem.
+- NuGet and the actions are each one grouped pull request a week; the SDK pin is one dependency and has no
+  group. A group covers version updates only, so a security update arrives as its own pull request.
+- Dependabot waits three days after a release before it proposes it: its default cooldown, left as it is.
+- The `tools/requirements.txt` entry lands with #4, which adds that file.
+- The NuGet updater installs the exact SDK `global.json` pins and does not read `rollForward` (a maintainer's
+  answer on Dependabot's tracker). A blank line before the file's opening brace has broken that step;
+  Rheo's has none.
+- Still open, read from Dependabot's first pull requests: whether the lock files are rewritten, and whether
+  the `dotnet-sdk` updates move the pin. Dependabot's tracker has open reports, read by title only, of a lock
+  left stale in a project that gets a package through a project reference under central package versions
+  (dependabot-core 10863, 12318, 13950). `tests/Rheo.Tests` references `src/Rheo`, so the first NuGet pull
+  request is the test.
+- Dependabot alerts and security updates are off, read with `gh api` on 2026-11-28. They are switched on at
+  Tyler's ask: `gh api --method PUT repos/gauss8/Rheo/vulnerability-alerts`, then the same with
+  `automated-security-fixes`.
+
 Everything a change passes through, working on an empty solution before any engine code exists.
 
 #### What changes from the earlier harness
@@ -290,8 +315,8 @@ happens and what should.
 **Labels and milestones.** `feature`, `defect`, `hygiene`, `playtest-owed`, and one milestone per phase,
 created once with `gh` during the bootstrap. They are one-off commands, not a tool.
 
-**Dependabot.** Weekly and grouped, for NuGet, the workflow's actions, `tools/requirements.txt` and the SDK
-pin. A Dependabot pull request needs no issue: the one exception to one pull request per issue. *Confirm*, #3:
+**Dependabot.** Weekly and grouped, for NuGet, the workflow's actions, `tools/requirements.txt` (with #4) and
+the SDK pin. A Dependabot pull request needs no issue: the one exception to one pull request per issue. *Confirm*, #3:
 whether it rewrites `packages.lock.json`. If it does not, its pull request fails the locked restore, and the
 fix is one unlocked restore pushed to its branch.
 

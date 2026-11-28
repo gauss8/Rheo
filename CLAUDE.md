@@ -13,7 +13,9 @@ rheology. No engine code exists yet: the repo holds decisions, a roadmap and the
 - `.github/rulesets/main.json` — the wall around `main`, as GitHub is told it. A change to the wall is a change
   to this file, applied with `gh api` on Tyler's ask.
 - The backlog is GitHub Issues on `gauss8/Rheo`, read with `gh issue list`. No to-do files in the repo. A
-  roadmap phase is a milestone.
+  roadmap phase is a milestone. An issue is written from a template in `.github/ISSUE_TEMPLATE/`, a pull
+  request from `.github/pull_request_template.md`.
+- `.github/dependabot.yml` — the weekly version updates: NuGet, the workflow's actions, the SDK pin.
 - `CLAUDE.local.md` (untracked) — this PC's private pointers, the earlier harness's path among them.
 
 ## Decided, 2026-11-28
@@ -23,7 +25,7 @@ rheology. No engine code exists yet: the repo holds decisions, a roadmap and the
   noreply address) and pushes use the `gauss8` credential; never another account or identity on this PC.
 - **Squash merge only.** One pull request per issue, on a branch named `NN-kebab-title` for issue NN. The pull
   request's title becomes the one commit on `main`, so it is written as that commit's subject, and its
-  description says why and ends `Closes #NN`.
+  description says why and ends `Closes #NN`. A Dependabot pull request needs no issue.
 - **Claude merges a pull request only when Tyler's message asks, and only once the verify check is green.**
   Opening the pull request is not a merge request.
 - **Tests: the physics and math core is written test-first.** Everything else (renderer, window, game code) gets
