@@ -8,9 +8,10 @@ rheology. No engine code exists yet: the repo holds decisions, a roadmap and the
 - `docs/roadmap.md` — the phases, what is decided, what is leaning, what is out of scope, and the open decisions.
   Read it before proposing work; a new decision is written there (or where it says) in the same pass.
 - `Rheo.slnx` — the solution: `src/Rheo` and `tests/Rheo.Tests`, placeholders until Phase 1 decides the layout.
-  Until `tools/verify.ps1` exists, the check is three commands, in this order:
-  `dotnet restore Rheo.slnx --locked-mode`, `dotnet build Rheo.slnx --no-restore --no-incremental -warnaserror`,
-  `dotnet test --solution Rheo.slnx --no-build`.
+- `pwsh tools/verify.ps1` — the one check: the SDK, a locked restore, a non-incremental build at 0 warnings, the
+  tests. CI runs the same script on every pull request (`.github/workflows/ci.yml`, the `verify` job).
+- `.github/rulesets/main.json` — the wall around `main`, as GitHub is told it. A change to the wall is a change
+  to this file, applied with `gh api` on Tyler's ask.
 - The backlog is GitHub Issues on `gauss8/Rheo`, read with `gh issue list`. No to-do files in the repo. A
   roadmap phase is a milestone.
 - `CLAUDE.local.md` (untracked) — this PC's private pointers, the earlier harness's path among them.
