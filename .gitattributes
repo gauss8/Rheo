@@ -1,0 +1,3 @@
+# LF everywhere: git stores and checks out LF on every OS, so no hook has to normalize line endings.
+# A file git reads as binary is left alone.
+* text=auto eol=lf
