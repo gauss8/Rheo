@@ -1,12 +1,16 @@
 # Rheo — working notes for Claude
 
 A physics-led game engine in C# on .NET 10, built so Tyler and Claude can make their own games on it. Named for
-rheology. Nothing is built yet: the repo holds decisions and a roadmap.
+rheology. No engine code exists yet: the repo holds decisions, a roadmap and the harness Phase 0 is building.
 
 ## Where things are
 
 - `docs/roadmap.md` — the phases, what is decided, what is leaning, what is out of scope, and the open decisions.
   Read it before proposing work; a new decision is written there (or where it says) in the same pass.
+- `Rheo.slnx` — the solution: `src/Rheo` and `tests/Rheo.Tests`, placeholders until Phase 1 decides the layout.
+  Until `tools/verify.ps1` exists, the check is three commands, in this order:
+  `dotnet restore Rheo.slnx --locked-mode`, `dotnet build Rheo.slnx --no-restore --no-incremental -warnaserror`,
+  `dotnet test --solution Rheo.slnx --no-build`.
 - The backlog is GitHub Issues on `gauss8/Rheo`, read with `gh issue list`. No to-do files in the repo. A
   roadmap phase is a milestone.
 - `CLAUDE.local.md` (untracked) — this PC's private pointers, the earlier harness's path among them.

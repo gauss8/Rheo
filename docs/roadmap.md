@@ -44,6 +44,21 @@ Phase 2 gives a real pace; each phase's exit is what counts.
 
 ### Phase 0 — Harness (1 to 2 weeks)
 
+Status, 2026-11-28, from #1 (the empty solution), on SDK 10.0.204:
+
+- SonarAnalyzer.CSharp 10.37 builds cleanly on .NET 10 and its rules fire. So do the readonly-struct rules
+  (IDE0250, IDE0251), the unused-using rule and the banned-API list: each was checked with a throwaway file
+  that had to fail the build.
+- `dotnet test --solution Rheo.slnx --no-build` accepts the `.slnx` and runs the xUnit v3 project. `xunit.v3`
+  4.0.3 brings Microsoft.Testing.Platform 2.5.2 by itself; no VSTest package is referenced.
+- The projects set warnings-as-errors themselves, so a plain `dotnet build` fails on a warning. The audit
+  carve-out (NU1901 to NU1904) holds in a restore, in a plain build, and in `dotnet build --no-restore
+  -warnaserror`. It is lost in `dotnet build -warnaserror` with the restore left implicit: the switch then turns
+  an advisory into an error. So verify (#2) restores as its own step and builds with `--no-restore`.
+- The SDK pin is 10.0.204, the newest SDK installed on the PC the solution was written on. 10.0.404 was the
+  newest published; moving the pin means installing that SDK first, since `rollForward` is `disable`.
+- Still open from #1: the trailer on the first squash commit, read after the merge.
+
 Everything a change passes through, working on an empty solution before any engine code exists.
 
 #### What changes from the earlier harness
@@ -75,7 +90,7 @@ Two things the Issues move costs, and where they go instead:
 
 | Piece | What it does |
 |---|---|
-| `global.json`, `Directory.Build.props`, `Directory.Packages.props`, lock files | SDK pin, warnings as errors, central package versions, locked restores |
+| `global.json`, `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props`, lock files | SDK pin, warnings as errors, central package versions, locked restores |
 | `.editorconfig` | LF, width, and each analyzer rule's severity with its reason |
 | Analyzers: .NET's own, SonarAnalyzer.CSharp and BannedApiAnalyzers | A noisy rule is turned off in `.editorconfig` with its reason; the banned list starts empty |
 | The empty solution: one library project, one xUnit test project | Something for the check to build and run |
@@ -202,7 +217,7 @@ the same setting wherever lock files are used. Dependabot's `dotnet-sdk` updates
 
 **Tests.** xUnit v3 (4.x) on Microsoft.Testing.Platform: `global.json` sets
 `"test": { "runner": "Microsoft.Testing.Platform" }`, and verify runs
-`dotnet test --solution Rheo.slnx --no-build` (*confirm* that a `.slnx` works there, #1).
+`dotnet test --solution Rheo.slnx --no-build` (a `.slnx` works there: confirmed by #1 on 2026-11-28).
 
 **CI.** One job named `verify`, on `windows-latest` (Tyler's, 2026-11-28: Rheo is a Windows-first .NET
 project, and the check runs on the OS the code is written on).
@@ -325,6 +340,9 @@ Inputs from the 2026-11-28 research; they inform the items above and decide none
 
 - Item 7: the simulation core should be its own project, because a banned-API list scopes to a project, not
   to a folder.
+- Item 4: the default rules refuse a public field on any type (CA1051, S1104), which is how most math
+  libraries write a vector's components. Seen in #1's probe; the math decision keeps the rules or turns them
+  off in `.editorconfig` with its reason.
 - Item 4: each convention chosen (handedness, quaternion component order, the direction of a contact normal,
   units) gets a pinning test when it is written down.
 - Items 4 and 5: `System.Numerics` types and `Math`'s transcendental functions are not promised bit-identical

@@ -1,0 +1,23 @@
+<Project>
+  <!-- The analysis settings, imported after each project's own body, so a value a project sets loses to these
+       and the build still fails on the warning. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <!-- a warning fails the build, from the compiler, an analyzer or MSBuild itself -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+    <!-- except NuGet's audit of known-vulnerable packages: a new advisory prints during a restore and never
+         fails a pull request that did not touch the package -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</MSBuildWarningsNotAsErrors>
+    <!-- the IDE rules .editorconfig raises to warning run in every build, not only in an editor -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- the CA rules; .editorconfig sets the severity of each one it names -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <RunAnalyzers>true</RunAnalyzers>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <!-- .editorconfig is the one analyzer config -->
+    <CodeAnalysisRuleSet></CodeAnalysisRuleSet>
+  </PropertyGroup>
+</Project>

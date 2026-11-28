@@ -1,0 +1,48 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+[*.{json,slnx,csproj,props,targets,yml,yaml}]
+indent_size = 2
+
+# Every rule below is a warning or none. Directory.Build.targets makes a warning fail the build, turns on
+# EnforceCodeStyleInBuild (the IDE rules) and sets AnalysisLevel latest-recommended (the CA rules);
+# Directory.Build.props adds SonarAnalyzer.CSharp (S). A rule not named here keeps its package default.
+[*.cs]
+
+# == fail the build
+
+# a struct that never changes after construction says so: no defensive copy when it is read through `in` or a
+# readonly field, and a reader knows a method cannot mutate it
+csharp_style_prefer_readonly_struct = true
+dotnet_diagnostic.IDE0250.severity = warning
+# the same for one member of a struct that is not readonly as a whole
+csharp_style_prefer_readonly_struct_member = true
+dotnet_diagnostic.IDE0251.severity = warning
+# a field assigned only in its constructor is readonly, so a reader sees it never changes
+dotnet_diagnostic.IDE0044.severity = warning
+# an unused using; reported only because Directory.Build.props sets GenerateDocumentationFile
+dotnet_diagnostic.IDE0005.severity = warning
+# a private member nothing reads
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+# an unused parameter
+dotnet_diagnostic.IDE0060.severity = warning
+# a member that touches no instance data is static, so a reader sees it carries no state
+dotnet_diagnostic.CA1822.severity = warning
+# a field set to its default reads as though the value were chosen
+dotnet_diagnostic.CA1805.severity = warning
+# an ignored TryParse or HRESULT result is a failure nobody decided to ignore
+dotnet_diagnostic.CA1806.severity = warning
+
+# == off
+
+# GenerateDocumentationFile is on only so IDE0005 runs; most members carry no summary on purpose
+dotnet_diagnostic.CS1591.severity = none
