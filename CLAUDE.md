@@ -30,6 +30,14 @@ rheology. Nothing is built yet: the repo holds decisions and a roadmap.
 - **Harness, then design, then engine.** No engine code before the roadmap's Phase 1 decisions are written down.
   3D-first and "both rigid and soft physics" are Tyler's leanings, not decisions, until then.
 
+## Where a rule lives
+
+- A rule a check can decide is a gate (the build, an analyzer, `tools/house-rules/`, house-check, a test), and
+  the gate's own message states it. It is not repeated in prose.
+- Prose is for principles: a judgment no check decides. This file holds the principles that apply to the whole
+  repo. A directory that is a layer or a function of the engine has its own `CLAUDE.md` for the principles
+  specific to it.
+
 ## Public repo
 
 `gauss8/Rheo` is public. Nothing tracked names an employer, a work account, a work project or a path under a

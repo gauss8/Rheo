@@ -19,6 +19,7 @@ written down.
 | Merging | Squash merge only, one pull request per issue | `main` reads as one commit per change |
 | Who merges | Claude, only when Tyler's message asks and the verify check is green | The same rule as a commit or a push: nothing reaches `main` that Tyler did not ask for |
 | Test policy | The physics and math core is written test-first, with scenario tests from Phase 3. Everything else gets a test with a bug's fix or on Tyler's ask | A solver regression is invisible until something explodes; a renderer's real check is Tyler's eyes |
+| Review before a pull request | A procedure: `/land-issue` runs the reviewer, and no check enforces it | Tyler's, 2026-11-28: the simplest of the four options weighed. A gate is written if a review is ever skipped |
 | Line endings | LF, by `.gitattributes` | No normalizing hook to maintain |
 | Agent models | Each brief names `haiku`, `sonnet` or `opus`; never `inherit` | `inherit` follows the session's model, which can be a tier too high |
 | Harness model | Tyler's earlier harness, improved where that is easy | One check, rules as gates, purpose-built agents |
@@ -76,10 +77,10 @@ Two things the Issues move costs, and where they go instead:
 |---|---|
 | `global.json`, `Directory.Build.props`, `Directory.Packages.props`, lock files | SDK pin, warnings as errors, central package versions, locked restores |
 | `.editorconfig` | LF, width, and each analyzer rule's severity with its reason |
-| Analyzers: .NET's own and SonarAnalyzer.CSharp | A noisy rule is turned off in `.editorconfig` with its reason |
+| Analyzers: .NET's own, SonarAnalyzer.CSharp and BannedApiAnalyzers | A noisy rule is turned off in `.editorconfig` with its reason; the banned list starts empty |
 | The empty solution: one library project, one xUnit test project | Something for the check to build and run |
-| `tools/verify.ps1` | The one check: locked restore, non-incremental build at 0 warnings, tests, house-check. Runs the same locally and in CI |
-| `.github/workflows/ci.yml` | verify on every pull request, on a Linux runner; a Windows job joins when the window layer lands |
+| `tools/verify.ps1` | The one check: locked restore, non-incremental build at 0 warnings, tests, house-check. Runs the same locally and in CI. It builds and tests in Debug, so `Debug.Assert` guards fire |
+| `.github/workflows/ci.yml` | verify on every pull request, on a Windows runner: the same OS as the PC the code is written on |
 | `.github/ISSUE_TEMPLATE/`, a pull request template, labels, milestones | The backlog's shape: kinds (`feature`, `defect`, `hygiene`), `playtest-owed`, one milestone per phase |
 | Repository settings, `.github/rulesets/main.json` | Squash merge only, title and body from the pull request, branch deleted on merge, `main` requires the verify check |
 | `.github/dependabot.yml` | NuGet, actions, the ast-grep pin and the SDK pin |
@@ -89,6 +90,17 @@ Two things the Issues move costs, and where they go instead:
 | `tools/hooks/pre-push`, `commit-msg` | verify before a push; strip the session trailer |
 | `.claude/agents/`, `.claude/skills/` | The four agents; skills for filing an issue, landing it, opening its pull request, and merging it |
 | `docs/` | `README.md`, `roadmap.md`, `decisions/`, `reference/glossary.md`, `design/` |
+
+#### Where a rule lives
+
+Tyler's, 2026-11-28.
+
+- **A rule a check can decide is a gate**: the build, an analyzer, an ast-grep rule, a house-check function or
+  a test. The gate's own message states the rule.
+- **Prose is for principles only**: a judgment no check decides. Principles live in `CLAUDE.md` files.
+- **The root `CLAUDE.md` holds the principles that apply to the whole repo.** Each directory that is a layer or
+  a function of the engine has its own `CLAUDE.md`, with the principles specific to that part. Phase 1's
+  layout decision names those directories.
 
 #### How the pieces work: on this PC
 
@@ -132,15 +144,25 @@ switched on once per clone by `git config core.hooksPath tools/hooks`, and the d
 - `core.hooksPath`, an SDK that satisfies `global.json`, ast-grep at its pin;
 - local branches whose pull request merged; `--clean` removes them.
 
-**House-check.** A rule is one function with an id, tagged `(checked: id)` where the prose states it. The first
-rules:
+**House-check.** One script runs two kinds of rule: a text rule is a function in `house-check.py`, and a C#
+syntax rule is an ast-grep YAML file in `tools/house-rules/`, loaded through `sgconfig.yml`. A hit prints the
+rule's own statement, so a gate is never repeated in prose. The first rules (the four ast-grep ones are ported
+from the earlier harness, Tyler's yes on 2026-11-28):
 
-| Id | What it refuses | Runs |
-|---|---|---|
-| `agent-model` | An agent file with no `model:` line, or one outside `haiku`, `sonnet`, `opus`. An omitted model falls back to the session's | Everywhere |
-| `user-path` | A path under a user folder in a tracked file | Everywhere |
-| `private-words` | A word from this PC's list of names that stay out of a public repo | This PC only |
-| `silence` | `#pragma warning disable`, `NoWarn` or `SuppressMessage`: a rule is turned off in `.editorconfig`, with its reason | Everywhere |
+| Id | Kind | What it refuses | Runs |
+|---|---|---|---|
+| `agent-model` | Text | An agent file with no `model:` line, or one outside `haiku`, `sonnet`, `opus`. An omitted model falls back to the session's | Everywhere |
+| `user-path` | Text | A path under a user folder in a tracked file | Everywhere |
+| `private-words` | Text | A word from this PC's list of names that stay out of a public repo | This PC only |
+| `nowarn` | Text | `NoWarn`, or a severity changed, in a project file: a rule is turned off in `.editorconfig`, with its reason | Everywhere |
+| `pragma-disable` | ast-grep | `#pragma warning disable` or `#nullable disable` with no reason in a comment beside it | Everywhere |
+| `suppress-justified` | ast-grep | A `SuppressMessage` whose `Justification` holds no real reason | Everywhere |
+| `parse-error` | ast-grep | A file the C# grammar cannot read, which would make every syntax rule go quiet in it | Everywhere |
+| `test-skip` | ast-grep | A skipped or commented-out test | Everywhere |
+| `baseline-change` | Text | A pull request that deletes a test file, or changes a tolerance or a golden value, with no `Baseline:` line in its description saying why. Which files hold tolerances and golden values is named when the first exists | CI; a reminder on this PC |
+
+The earlier harness's size limits (parameter count, lambda length) wait until there is code to judge them
+against.
 
 The private-words list cannot be tracked, because tracking it would publish the words. It lives in an ignored
 file beside `CLAUDE.local.md`, so CI never sees it. It runs where a leak starts: after an edit, on a commit
@@ -154,7 +176,7 @@ message, before a push, and on an issue's or pull request's text before it is fi
 |---|---|---|
 | `scout` | `haiku` | Locates code; reports paths, never verdicts |
 | `verifier` | `haiku` | Runs verify and quotes every failure verbatim |
-| `reviewer` | `sonnet` | Reads a branch's diff for what breaks; it gets the code and the issue, not the author's view |
+| `reviewer` | `sonnet` | Reads a branch's diff for what breaks; it gets the code and the issue, not the author's view. It reads the tests as closely as the code: a weakened assertion, a widened tolerance, a case shaped to the test's input |
 | `design-reviewer` | `sonnet` | Reads a plan against today's source before anything is built |
 
 **Skills.**
@@ -182,7 +204,8 @@ the same setting wherever lock files are used. Dependabot's `dotnet-sdk` updates
 `"test": { "runner": "Microsoft.Testing.Platform" }`, and verify runs
 `dotnet test --solution Rheo.slnx --no-build` (*confirm* that a `.slnx` works there, #1).
 
-**CI.** One job named `verify`, on `ubuntu-latest`, which already carries PowerShell 7 and Python 3.
+**CI.** One job named `verify`, on `windows-latest` (Tyler's, 2026-11-28: Rheo is a Windows-first .NET
+project, and the check runs on the OS the code is written on).
 
 - It runs on every pull request, with no path filter: a required check that never runs would block a
   docs-only pull request for good.
@@ -226,6 +249,11 @@ pin. A Dependabot pull request needs no issue: the one exception to one pull req
 whether it rewrites `packages.lock.json`. If it does not, its pull request fails the locked restore, and the
 fix is one unlocked restore pushed to its branch.
 
+**Vulnerable packages.** `dependabot.yml` only brings version updates, so Dependabot alerts and security
+updates are switched on in the repo's settings with #3. NuGet's own audit warnings (NU1901 to NU1904) print
+during a restore and fail nothing, as in the earlier harness: a new advisory never blocks an unrelated pull
+request (#1).
+
 #### Build order
 
 The bootstrap is the only push straight to `main`: what the tree holds today (`README.md`, `LICENSE`,
@@ -237,7 +265,7 @@ set with `gh`, and the issues below are filed. Every later change is an issue, a
 | #1 The empty solution | `global.json`, the three `Directory.*` files, `.editorconfig`, the analyzers, `Rheo.slnx`, `src/Rheo`, `tests/Rheo.Tests`, lock files | SonarAnalyzer on .NET 10; `dotnet test` on a `.slnx`; the trailer on the first squash commit |
 | #2 verify and CI | `tools/verify.ps1`, `ci.yml`, the ruleset file; the ruleset is applied once this has merged | From here `main` refuses an unverified merge |
 | #3 The backlog's shape | Issue templates, the pull request template, `dependabot.yml` | Dependabot against lock files and the SDK pin |
-| #4 House-check | `tools/house-check.py`, `tools/house-rules/`, `tools/requirements.txt`, the first four rules, verify's house-check step | |
+| #4 House-check | `tools/house-check.py`, `tools/house-rules/`, `sgconfig.yml`, `tools/requirements.txt`, the first nine rules, verify's house-check step | |
 | #5 Hooks and the doctor | `tools/hook.py`, `.claude/settings.json`, `tools/hooks/`, `tools/doctor.py` | The exec-form hook line with `python` |
 | #6 Agents and skills | The four agents and the four skills | |
 | #7 The docs skeleton | `docs/README.md`, `decisions/`, `reference/glossary.md`, `design/`, `tools/CLAUDE.md` | |
@@ -245,6 +273,23 @@ set with `gh`, and the issues below are filed. Every later change is an issue, a
 The skills come sixth on purpose: issues #1 to #5 are filed, opened and merged by hand, and the skills then
 write down the steps that worked. `src/Rheo` and `tests/Rheo.Tests` are placeholders; Phase 1 decides the real
 project layout.
+
+#### What AI-written physics code gets wrong
+
+Researched on 2026-11-28, so the harness's checks aim at what actually goes wrong. The evidence is uneven. The
+tendencies below have study support, though their figures came from summaries, not the papers. Most of the
+engine pitfalls and .NET claims in Phases 1 and 3 are unsourced; each is settled by the test that guards it.
+
+| Tendency | The guard | Where |
+|---|---|---|
+| Making a test pass by changing the test: deleting it, special-casing its input, widening a tolerance | `baseline-change` and `test-skip`; the reviewer reads the tests as closely as the code | Phase 0 |
+| Silent numerical errors: the run completes, looks plausible, and a conservation law is broken | Tests run in Debug so asserts fire; analytic and invariant tests | Phase 0, Phase 3 |
+| Convention mismatches, each side consistent with itself | A pinning test per convention | Phase 1 |
+| Tests that restate the implementation | A test asserts an invariant, an analytic result or a trusted reference | Phase 3 |
+| Instructions treated as soft guidance | A rule is a gate wherever a check can decide it | Phase 0 |
+
+Phase 0's share is the `baseline-change` rule, the Debug test run, the "make struct readonly" rules raised to
+fail the build, and BannedApiAnalyzers wired in with an empty list.
 
 Arrives later, because it needs an engine to act on:
 
@@ -276,6 +321,16 @@ with a small spike where a choice cannot be made on paper:
 7. Project layout and layer rules: which project may reference which.
 8. Target platforms: Windows first is assumed; decide whether Linux and macOS are goals or accidents.
 
+Inputs from the 2026-11-28 research; they inform the items above and decide none of them:
+
+- Item 7: the simulation core should be its own project, because a banned-API list scopes to a project, not
+  to a folder.
+- Item 4: each convention chosen (handedness, quaternion component order, the direction of a contact normal,
+  units) gets a pinning test when it is written down.
+- Items 4 and 5: `System.Numerics` types and `Math`'s transcendental functions are not promised bit-identical
+  across CPUs or operating systems. This was not confirmed from a primary source, and it matters only if
+  cross-machine determinism is ever wanted.
+
 Exit: every item above has a written answer; the Phase 2 issues are filed.
 
 ### Phase 2 — Walking skeleton (2 to 4 weeks)
@@ -291,6 +346,28 @@ Exit: a spinning cube on screen; the same scene run headless inside verify; a sh
 Bodies and integration; shapes (sphere, box, capsule, convex hull); broadphase (a bounding-volume tree);
 narrowphase (GJK/EPA or SAT, contact manifolds); a sequential-impulse solver with friction, restitution and warm
 starting; stacking; sleeping. Scenario tests and the allocation gate land with the first body.
+
+Guards that land with the first body, from the 2026-11-28 research:
+
+- Analytic tests: free fall, bounded energy drift for a pendulum or spring, angular momentum in torque-free
+  spin, rebound height.
+- A golden scene, as Box2D runs on every pull request: the step count until every body sleeps, and a hash of
+  the final transforms. It runs twice, and again with JIT tiering and AVX2/FMA switched off; every run must
+  match.
+- Zero bytes allocated across warm steps, measured in a test. Microsoft's allocation analyzer was archived in
+  November 2026, so the test is the gate.
+- The core's banned list: LINQ, unseeded `Random`, wall-clock time, `Parallel` and `Task`, raw `Math`
+  transcendentals.
+- Oracles: the broadphase against brute force; A–B against B–A; the scene suite at 0.01x and 100x scale.
+- Debug asserts that state is finite and quaternions are normalised after each stage.
+
+Principles for the physics directory's `CLAUDE.md`, written there when the directory exists:
+
+- A failing physics test is never fixed by a wider tolerance, a clamp, an epsilon or a special case; the cause
+  is found.
+- A test asserts an invariant, an analytic result or a trusted reference, never the code's current output. A
+  golden hash is for regression only and changes only on Tyler's yes.
+- "It works" means the scenario's numbers, quoted.
 
 Exit: a pile of 1,000 boxes settles and stays settled at 60 steps a second; a replay's state hash is stable
 across runs; the step allocates nothing.
