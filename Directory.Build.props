@@ -1,0 +1,16 @@
+<Project>
+  <!-- What every project starts with. The analysis settings are in Directory.Build.targets, which is imported
+       after a project's own body, so a project cannot undo them. -->
+  <PropertyGroup>
+    <!-- a packages.lock.json per project, committed: a restore in locked mode fails when it would resolve a
+         version the lock does not name, instead of moving to it -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- the compiler reports IDE0005 (an unused using) only when it parses doc comments. .editorconfig turns
+         off CS1591, the missing-summary warning this would otherwise bring -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Sonar's default rules; one this repo finds noisy is turned off in .editorconfig with its reason -->
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

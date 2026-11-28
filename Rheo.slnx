@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Rheo/Rheo.csproj" />
+  <Project Path="tests/Rheo.Tests/Rheo.Tests.csproj" />
+</Solution>
