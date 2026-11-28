@@ -57,7 +57,26 @@ Status, 2026-11-28, from #1 (the empty solution), on SDK 10.0.204:
   an advisory into an error. So verify (#2) restores as its own step and builds with `--no-restore`.
 - The SDK pin is 10.0.204, the newest SDK installed on the PC the solution was written on. 10.0.404 was the
   newest published; moving the pin means installing that SDK first, since `rollForward` is `disable`.
-- Still open from #1: the trailer on the first squash commit, read after the merge.
+- The trailer on the first squash commit, read after #1's merge: `main`'s commit carries exactly one, the
+  co-author line.
+
+Status, 2026-11-28, from #2 (verify and CI):
+
+- `pwsh tools/verify.ps1` passes on the empty solution. A throwaway file, a throwaway version bump and a
+  hand-edited lock each had to fail it, and did: an unused using fails the build step, a failing test and a
+  `Debug.Assert` fail the test step (xUnit v3 reports a failed assert as a failed test), and a package version
+  the lock does not name fails the restore.
+- The restore takes `--force`. Without it, a restore that already succeeded on a PC answers "up to date" from
+  `obj\` and never reads a lock file edited since; CI's fresh clone would refuse the same tree.
+- The workflow pins `actions/checkout` v7.0.1 and `actions/setup-dotnet` v6.1.0 by commit.
+- The ruleset names the `verify` check together with GitHub Actions' app id (15368), so a status of the same
+  name posted by anything else does not satisfy it.
+- The ruleset is not applied yet. Once this has merged, on Tyler's ask:
+  `gh api --method POST repos/gauss8/Rheo/rulesets --input .github/rulesets/main.json`. A later change to the
+  wall is a `PUT` to `repos/gauss8/Rheo/rulesets/<id>` with the same file.
+- Still open from #2, read once the ruleset is applied: that a direct push to `main` is refused, that a pull
+  request whose check failed cannot be merged, and that the zero-approval rule and the empty bypass list
+  behave as designed for a solo owner.
 
 Everything a change passes through, working on an empty solution before any engine code exists.
 
