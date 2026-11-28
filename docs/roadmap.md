@@ -90,8 +90,8 @@ The wall, read on 2026-11-28 with the ruleset applied, as the owner:
   `current_user_can_bypass: never`, and the refused push above was the owner's. A merge with
   `gh pr merge --admin` was not tried.
 
-Status, 2026-11-28, from #3 (the backlog's shape). Read from GitHub's documentation and Dependabot's tracker;
-nothing here has run yet, because Dependabot and the templates act only from `main`:
+Status, 2026-11-28, from #3 (the backlog's shape). Read from GitHub's documentation and Dependabot's tracker
+before the merge, because Dependabot and the templates act only from `main`; what ran is in the block after:
 
 - Two issue templates, `work.md` and `defect.md`. The work template sets no label, since it serves both
   `feature` and `hygiene`; the defect template sets `defect` on the web page, and `gh` ignores it.
@@ -106,13 +106,27 @@ nothing here has run yet, because Dependabot and the templates act only from `ma
 - The NuGet updater installs the exact SDK `global.json` pins and does not read `rollForward` (a maintainer's
   answer on Dependabot's tracker). A blank line before the file's opening brace has broken that step;
   Rheo's has none.
-- Still open, read from Dependabot's first pull requests: whether the lock files are rewritten, and whether
-  the `dotnet-sdk` updates move the pin. Dependabot's tracker has open reports, read by title only, of a lock
-  left stale in a project that gets a package through a project reference under central package versions
-  (dependabot-core 10863, 12318, 13950). `tests/Rheo.Tests` references `src/Rheo`, so the first NuGet pull
-  request is the test.
-- Dependabot alerts and security updates are off, read with `gh api` on 2026-11-28. They are switched on at
-  Tyler's ask: `gh api --method PUT repos/gauss8/Rheo/vulnerability-alerts`, then the same with
+- Dependabot's tracker has open reports, read by title only, of a lock left stale in a project that gets a
+  package through a project reference under central package versions (dependabot-core 10863, 12318, 13950).
+  `tests/Rheo.Tests` references `src/Rheo`, so the first NuGet pull request is the test.
+
+Dependabot and the templates, read on 2026-11-28 once #3 had merged:
+
+- GitHub lists both issue templates and the pull request template, read through its GraphQL API
+  (`issueTemplates`, `pullRequestTemplates`). The new-issue page and `gh issue create --template` were not
+  opened.
+- Dependabot's first run was six update jobs, two per ecosystem. Each completed with success and no
+  configuration error.
+- A `dotnet-sdk` update moves an exact pin with `rollForward: disable`, and it crosses a major version: #13
+  proposed 10.0.204 to 11.0.100, skipping prereleases. It carried `hygiene`, and its verify check passed, so
+  the empty solution builds at 0 warnings on that SDK. It was closed unmerged: .NET 10 is a decision.
+- `dependabot.yml` now ignores a major SDK version. Whether Dependabot then proposes the newest 10.0 SDK is
+  read from its next run.
+- The NuGet job analysed the three packages `Directory.Packages.props` names and proposed nothing; the actions
+  job proposed nothing. So whether a NuGet pull request rewrites `packages.lock.json` is still open, read
+  from the first one.
+- Dependabot alerts and security updates were switched on, and both read back enabled:
+  `gh api --method PUT repos/gauss8/Rheo/vulnerability-alerts`, then the same with
   `automated-security-fixes`.
 
 Everything a change passes through, working on an empty solution before any engine code exists.
@@ -269,7 +283,8 @@ primary source; each is marked *confirm* and names the issue that settles it.
 
 **The SDK pin.** `global.json` names one exact SDK with `rollForward: disable`, so this PC and CI compile with
 the same compiler and the same analyzers, and "0 warnings" means the same thing in both. Microsoft recommends
-the same setting wherever lock files are used. Dependabot's `dotnet-sdk` updates move the pin (*confirm*, #3).
+the same setting wherever lock files are used. Dependabot's `dotnet-sdk` updates move the pin, within .NET 10:
+`dependabot.yml` ignores a major version, which Dependabot proposed on its first run (#3, 2026-11-28).
 
 **Tests.** xUnit v3 (4.x) on Microsoft.Testing.Platform: `global.json` sets
 `"test": { "runner": "Microsoft.Testing.Platform" }`, and verify runs
@@ -316,9 +331,10 @@ happens and what should.
 created once with `gh` during the bootstrap. They are one-off commands, not a tool.
 
 **Dependabot.** Weekly and grouped, for NuGet, the workflow's actions, `tools/requirements.txt` (with #4) and
-the SDK pin. A Dependabot pull request needs no issue: the one exception to one pull request per issue. *Confirm*, #3:
-whether it rewrites `packages.lock.json`. If it does not, its pull request fails the locked restore, and the
-fix is one unlocked restore pushed to its branch.
+the SDK pin. A Dependabot pull request needs no issue: the one exception to one pull request per issue.
+*Confirm*, at its first NuGet pull request (#3's first run proposed none): whether it rewrites
+`packages.lock.json`. If it does not, its pull request fails the locked restore, and the fix is one unlocked
+restore pushed to its branch.
 
 **Vulnerable packages.** `dependabot.yml` only brings version updates, so Dependabot alerts and security
 updates are switched on in the repo's settings with #3. NuGet's own audit warnings (NU1901 to NU1904) print

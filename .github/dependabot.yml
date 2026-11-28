@@ -37,3 +37,9 @@ updates:
       interval: weekly
     labels:
       - hygiene
+    # .NET 10 is a decision, and Dependabot would move the pin to the next major version. A move to a new
+    # .NET is made by hand, with the decision.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
