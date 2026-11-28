@@ -71,12 +71,24 @@ Status, 2026-11-28, from #2 (verify and CI):
 - The workflow pins `actions/checkout` v7.0.1 and `actions/setup-dotnet` v6.1.0 by commit.
 - The ruleset names the `verify` check together with GitHub Actions' app id (15368), so a status of the same
   name posted by anything else does not satisfy it.
-- The ruleset is not applied yet. Once this has merged, on Tyler's ask:
+- The ruleset was applied on 2026-11-28, once #2's first pull request had merged, as ruleset 28311858:
   `gh api --method POST repos/gauss8/Rheo/rulesets --input .github/rulesets/main.json`. A later change to the
-  wall is a `PUT` to `repos/gauss8/Rheo/rulesets/<id>` with the same file.
-- Still open from #2, read once the ruleset is applied: that a direct push to `main` is refused, that a pull
-  request whose check failed cannot be merged, and that the zero-approval rule and the empty bypass list
-  behave as designed for a solo owner.
+  wall is a `PUT` to `repos/gauss8/Rheo/rulesets/28311858` with the same file.
+- GitHub fills in two parameters the file does not set. The pull request rule allows every merge method; the
+  repository's own setting still permits squash only. `require_extra_approval_for_unattributed_changes` is
+  true, which acts only when an approval count above zero is required.
+
+The wall, read on 2026-11-28 with the ruleset applied, as the owner:
+
+- A direct push to `main` is refused with GH013: "Changes must be made through a pull request" and "Required
+  status check "verify" is expected". `main` did not move.
+- A pull request whose `verify` check failed reads `BLOCKED`, and `gh pr merge --squash` is refused: "the base
+  branch policy prohibits the merge". The probe was #10, a test that failed on purpose, closed unmerged.
+- The same pull request with the check green and no approval reads `CLEAN`. The zero-approval rule asks a solo
+  owner for nothing more than the check.
+- The empty bypass list holds for the owner as far as it was read: GitHub reports
+  `current_user_can_bypass: never`, and the refused push above was the owner's. A merge with
+  `gh pr merge --admin` was not tried.
 
 Everything a change passes through, working on an empty solution before any engine code exists.
 
@@ -258,8 +270,8 @@ project, and the check runs on the OS the code is written on).
 - nobody is on the bypass list, so changing the wall means editing the ruleset on purpose.
 
 It is applied after the pull request that adds CI has merged, because GitHub offers a check as required only
-once it has run. *Confirm*, #2: that a zero-approval rule and an empty bypass list behave this way for the
-owner.
+once it has run. That a zero-approval rule and an empty bypass list behave this way for the owner was
+confirmed by #2 on 2026-11-28; the readings are in the status at the top of Phase 0.
 
 **Merge settings.** Squash only, the branch deleted on merge, and the default message taken from the pull
 request's title and description.
